@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>わたしの頁</title>
+<style>
+  body {
+    margin: 0;
+    padding: 4rem 1.5rem;
+    background: #f7f5ef;
+    color: #2b2a27;
+    font-family: "Yu Mincho", "Hiragino Mincho ProN", serif;
+    line-height: 1.9;
+  }
+  main { max-width: 32rem; margin: 0 auto; }
+  h1 { margin: 0 0 3rem; font-size: 2.2rem; font-weight: 600; }
+  h2 { margin: 2.5rem 0 0.5rem; font-size: 1rem; color: #2f6652; }
+  ul { margin: 0; padding-left: 1.2rem; font-size: 1.2rem; }
+  p { margin: 0; font-size: 1.2rem; }
+  /* 下の端を歩く黒猫 */
+  body { padding-bottom: 8rem; }
+  #neko {
+    position: fixed; left: 0; bottom: 0; z-index: 10;
+    width: 72px; height: 48px; padding: 0; border: 0;
+    background: none; cursor: pointer; will-change: transform;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #neko:focus-visible { outline: 2px solid #2f6652; border-radius: 8px; }
+  #neko svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  #neko.left svg { transform: scaleX(-1); }
+  #neko .far { stroke: #3d3b38; }
+  #neko .leg { animation: neko-step 0.8s ease-in-out infinite alternate; }
+  #neko .leg.b { animation-direction: alternate-reverse; }
+  #neko .tail { transform-origin: 14px 24px; animation: neko-tail 1.6s ease-in-out infinite alternate; }
+  #neko.stop .leg { animation: none; }
+  @keyframes neko-step { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+  @keyframes neko-tail { from { transform: rotate(-7deg); } to { transform: rotate(9deg); } }
+  #neko-say {
+    position: fixed; left: 0; bottom: 60px; z-index: 11;
+    box-sizing: border-box; width: max-content; max-width: min(18rem, calc(100vw - 16px));
+    padding: 0.5rem 0.9rem; border: 1px solid #2b2a27; border-radius: 12px;
+    background: #fff; font-size: 1rem; line-height: 1.6; overflow-wrap: anywhere;
+  }
+  #neko-say[hidden] { display: none; }
+  #neko-say::after {
+    content: ""; position: absolute; left: var(--tip, 50%); bottom: -6px;
+    width: 10px; height: 10px; margin-left: -5px; background: #fff;
+    border: solid #2b2a27; border-width: 0 1px 1px 0; transform: rotate(45deg);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #neko .leg, #neko .tail { animation: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>わたしの頁</h1>
+
+  <!-- 好きな物:仮の内容。自分の物に書き換える -->
+  <h2>好きな物</h2>
+  <ul>
+    <li>猫</li>
+    <li>温かいお茶</li>
+    <li>静かな朝</li>
+  </ul>
+
+  <!-- 今作りたい物:仮の内容。一行で書き換える -->
+  <h2>今作りたい物</h2>
+  <p>毎日ひとことを書き留める、小さな道具。</p>
+
+  <!-- さいきんの覚え書き:memo.md の最後の三行を写したもの -->
+  <h2>さいきんの覚え書き</h2>
+  <ul>
+    <li>2026-12-26 はじめて道具を作った</li>
+  </ul>
+</main>
+
+<!-- 下の端を歩く黒猫。押すと「さいきんの覚え書き」から一つ話す -->
+<div id="neko-say" role="status" hidden></div>
+<button id="neko" type="button" aria-label="黒猫。押すと覚え書きを一つ話す">
+  <svg viewBox="0 0 72 48" aria-hidden="true" fill="#1d1c1a" stroke-linecap="round">
+    <path class="tail" d="M14 24 C4 22 3 12 8 5" fill="none" stroke="#1d1c1a" stroke-width="4.5"/>
+    <path class="leg b far" style="transform-origin:23px 31px" d="M23 31 L23 45" stroke-width="5"/>
+    <path class="leg far" style="transform-origin:44px 31px" d="M44 31 L44 45" stroke-width="5"/>
+    <path class="leg" style="transform-origin:18px 31px" d="M18 31 L18 45" stroke="#1d1c1a" stroke-width="5"/>
+    <path class="leg b" style="transform-origin:49px 31px" d="M49 31 L49 45" stroke="#1d1c1a" stroke-width="5"/>
+    <path d="M12 26 C12 18 20 17 30 18 C40 19 46 16 52 19 C57 22 56 32 50 34 C40 37 24 37 17 35 C13 33 12 30 12 26 Z"/>
+    <path d="M48 13 L48 2 L57 8 Z M59 8 L67 2 L67 14 Z"/>
+    <path d="M46 17 C46 10 51 7 57 7 C64 7 68 11 68 17 C68 23 63 26 57 26 C50 26 46 23 46 17 Z"/>
+    <ellipse cx="54" cy="16" rx="2" ry="2.6" fill="#f2c94c"/>
+    <ellipse cx="62" cy="16" rx="2" ry="2.6" fill="#f2c94c"/>
+  </svg>
+</button>
+<script>
+(() => {
+  const neko = document.getElementById("neko");
+  const say = document.getElementById("neko-say");
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const WIDTH = 72, SPEED = 36; // 猫の幅(px)と、一秒に進む長さ(px)
+  let x = 24, dir = 1, last = 0, timer = 0, lastMemo = "";
+
+  const pageWidth = () => document.documentElement.clientWidth;
+
+  // 押した時に頁から読むので、覚え書きが増えてもこのままでよい
+  function memos() {
+    const title = [...document.querySelectorAll("h2")]
+      .find((h) => h.textContent.trim() === "さいきんの覚え書き");
+    const list = title && title.nextElementSibling;
+    if (!list) return [];
+    return [...list.querySelectorAll("li")].map((li) => li.textContent.trim()).filter(Boolean);
+  }
+
+  function pick() {
+    const all = memos();
+    const fresh = all.filter((m) => m !== lastMemo); // 続けて同じ物は避ける
+    const from = fresh.length ? fresh : all;
+    if (!from.length) return "まだ覚え書きがないにゃ";
+    return (lastMemo = from[Math.floor(Math.random() * from.length)]);
+  }
+
+  function placeSay() {
+    const w = say.offsetWidth, center = x + WIDTH / 2;
+    const left = Math.max(8, Math.min(center - w / 2, pageWidth() - w - 8));
+    say.style.left = left + "px";
+    say.style.setProperty("--tip", Math.max(16, Math.min(center - left, w - 16)) + "px");
+  }
+
+  function hush() {
+    clearTimeout(timer);
+    say.hidden = true;
+  }
+
+  neko.addEventListener("click", () => {
+    say.textContent = pick();
+    say.hidden = false;
+    placeSay();
+    clearTimeout(timer);
+    timer = setTimeout(hush, 7000);
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") hush(); });
+  document.addEventListener("click", (e) => { if (!neko.contains(e.target) && !say.contains(e.target)) hush(); });
+
+  function walk(now) {
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    const stop = !say.hidden || still.matches; // 話す間は立ち止まる
+    const end = Math.max(0, pageWidth() - WIDTH);
+    if (!stop) x += dir * SPEED * dt;
+    if (x >= end) { x = end; dir = -1; }
+    if (x <= 0) { x = 0; dir = 1; }
+    neko.classList.toggle("stop", stop);
+    neko.classList.toggle("left", dir < 0);
+    neko.style.transform = `translateX(${x}px)`;
+    if (!say.hidden) placeSay();
+    requestAnimationFrame(walk);
+  }
+  requestAnimationFrame(walk);
+})();
+</script>
+</body>
+</html>
